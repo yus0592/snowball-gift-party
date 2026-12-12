@@ -3,7 +3,7 @@ const screen = document.querySelector('#screen');
 const notice = document.querySelector('#notice');
 const roomLabel = document.querySelector('#room-label');
 const roomPattern = /^[A-Z2-9]{6}$/;
-const peerId = code => 'gift-party-tw-v10-' + code.toLowerCase();
+const peerId = code => 'gift-party-tw-v11-' + code.toLowerCase();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => alphabet[byte % alphabet.length]).join('');
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
@@ -113,8 +113,8 @@ function render(view) {
       break;
     case 'flip':
       heading = '命運翻牌';
-      body = `<p>三張牌藏著 0、1、2 分，翻一張加到總分。同分由遊戲抽順序。</p>${view.flip === undefined ?
-        `<div class="options">${['左邊','中間','右邊'].map((label,i)=>btn(label,'flip',i)).join('')}</div>` : `<p>你翻到了 <strong>＋${view.flip} 分</strong>！</p>`}`;
+      body = `<p>三張牌藏著 0、1、2 分，翻一張加到總分。同分由遊戲抽順序。</p>${[0,1,2].includes(view.flip) ?
+        `<p>你翻到了 <strong>＋${view.flip} 分</strong>！</p>` : `<div class="options">${['左邊','中間','右邊'].map((label,i)=>btn(label,'flip',i)).join('')}</div>`}`;
       break;
     case 'pick':
       heading = view.myTurn ? '輪到你挑禮物' : '輪到 ' + view.current + ' 挑禮物';

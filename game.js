@@ -323,7 +323,7 @@ const Game = (() => {
           failed:s.arena.entries?.[id]?.failed ?? false, shots:s.arena.shots?.[id] ?? {}} : null,
         points:s.phase === 'answer' ? s.duelPoints[id] ?? 0 : null,
         opponentPoints:s.phase === 'answer' && opponent ? s.duelPoints[opponent] ?? 0 : null},
-      claimed:Object.hasOwn(s.claims,id), flip:s.flips[id],
+      claimed:Object.hasOwn(s.claims,id), flip:s.flips[id] ?? null,
       verify:s.phase === 'confirm' && s.claims[match?.id] ? {name:match.name,task:match.task,answered:Object.hasOwn(s.confirmed,match.id)} : null,
       current:name(current), myTurn:current===id,
       gifts:s.phase === 'pick' ? available(s).map(({gift,hint}) => ({gift,hint})) : [],
