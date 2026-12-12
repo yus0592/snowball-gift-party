@@ -1,0 +1,49 @@
+:root{color-scheme:light;--pine:#fffaf0;--deep:#244d3d;--cream:#fff8e9;--gold:#92561b;--red:#b33347;--line:#648d7552;font:17px/1.55 ui-rounded,"Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#e2f1e7;color:var(--deep);min-height:100vh;padding:clamp(12px,4vw,56px)}
+.shell{max-width:1250px;margin:auto;background:var(--pine);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 14px 45px #214c3b15}
+header{display:flex;align-items:center;gap:.55rem;padding:18px clamp(18px,4vw,48px);border-bottom:1px solid var(--line);font-weight:700}
+header span:first-child,.gold{color:var(--gold)}
+#room-label{margin-left:auto;font-size:.85rem;color:var(--gold)}
+#notice:not(:empty){background:#f8e9c9;color:var(--deep);padding:11px 22px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center}
+.hero-copy{padding:clamp(22px,5vw,72px)}
+.hero img{display:block;width:100%;height:100%;max-height:680px;object-fit:cover;object-position:center 30%}
+h1,h2{font-family:ui-rounded,"Microsoft JhengHei",system-ui,sans-serif;line-height:1.14;margin:0 0 1rem;font-weight:900}
+h1{font-size:clamp(2.5rem,6.4vw,5.9rem);letter-spacing:.015em}
+h2{font-size:clamp(1.75rem,4vw,3rem)}
+p{margin:.65rem 0 1rem}
+.flow{padding:clamp(19px,5vw,60px);max-width:910px;margin:auto}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:22px 0}
+button,input{font:inherit;border-radius:14px}
+button{cursor:pointer;border:1px solid var(--line);background:#e0f0e5;color:var(--deep);padding:11px 16px;font-weight:750;min-height:46px}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button.primary{background:var(--red);color:#fff6e3;border-color:#962a3b}
+button.ghost{background:transparent;color:var(--deep)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input{display:block;width:100%;max-width:480px;margin:5px 0 13px;border:1px solid var(--line);padding:10px 12px;background:#fffefa;color:var(--deep)}
+.hero form{margin-top:22px}
+.join{margin-top:17px}
+.join input{margin-bottom:0;width:160px;text-transform:uppercase}
+.qr{width:144px;height:144px;background:white;border:6px solid white;border-radius:6px}
+.panel{padding:16px 20px;border:1px solid var(--line);border-radius:18px;margin:16px 0;background:#eaf4eb}
+.versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin:18px 0;text-align:center;align-items:stretch}
+.versus span{padding:12px 8px;border-radius:14px;background:#e0f0e5;font-weight:800;overflow-wrap:anywhere}
+.versus span:last-child{background:#f9e5e6;color:#8a283e}
+.versus strong{align-self:center;background:var(--red);color:#fffaf0;padding:8px;border-radius:12px;font-size:.85rem}
+#arena-status{min-height:1.55em;margin:.5rem 0;text-align:center;font-weight:700}
+.arena{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,390px);margin:0 auto 16px;padding:10px;background:#d3e9df;border:1px solid var(--line);border-radius:20px}
+.arena button{display:grid;place-items:center;min-width:0;aspect-ratio:1.22;min-height:48px;padding:0;font-size:clamp(1.55rem,6vw,2.7rem);background:#f6fbf6;border-color:#648d7552;touch-action:manipulation}
+.arena button[aria-label$="靶心"]{background:#fff0eb;border-color:#bd5664;box-shadow:inset 0 0 0 2px #f5cbd1;animation:target-pop .16s ease-out}
+.arena button:disabled{opacity:.84}
+@keyframes target-pop{from{transform:scale(.84)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.arena button{animation:none!important}}
+.host{display:flex;align-items:center;gap:14px;margin:0 0 22px;color:var(--gold)}
+.host img{width:50px;height:50px;object-fit:cover;object-position:center 22%;border-radius:50%;border:1px solid var(--line)}
+progress{display:block;width:100%;height:8px;margin:10px 0 23px;accent-color:var(--gold)}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed;overflow-wrap:anywhere;margin:16px 0}
+th,td{border-bottom:1px solid var(--line);padding:9px 6px}
+ul,ol{padding-inline-start:1.4em}
+@media(max-width:680px){.hero{grid-template-columns:1fr}.hero img{height:265px;object-position:center 29%}.hero-copy{padding:24px}.options{grid-template-columns:1fr}}
