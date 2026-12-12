@@ -11,6 +11,8 @@ const Game = (() => {
   const duelCount = duelRounds.length;
   const slots = 12;
   const warmup = 1500;
+  const pickSeconds = 10;
+  const revealSeconds = 5;
   const teamNames = ['麋鹿隊','雪人隊'];
   const newsPerGame = 10;
   const questionBank = [
@@ -85,7 +87,7 @@ const Game = (() => {
   }
   function phase(s, name, seconds, now) {
     s.phase = name;
-    s.deadline = seconds ? now + Math.round(seconds * 500) : 0;
+    s.deadline = seconds ? now + Math.round(seconds * 1000) : 0;
   }
   function start(s, now) {
     if(s.players.length < 2 || s.phase !== 'lobby') return;
@@ -110,11 +112,12 @@ const Game = (() => {
       p.cards = shuffle([0,1,2]);
       p.team = i % teamNames.length;
     });
-    phase(s,'brief',75,now);
+    phase(s,'brief',20,now);
   }
   function startRound(s, now) {
     if (s.round >= duelCount) {
-      phase(s,'question',s.questions[s.round-duelCount].type === '個人快答' ? 30 : 65,now);
+      const teamQuestion = s.questions[s.round-duelCount].type === '小組時事 PK';
+      phase(s,'question',teamQuestion ? 15 : 10,now);
       return;
     }
     const config = duelRounds[s.round];
@@ -123,7 +126,7 @@ const Game = (() => {
       const preview = sequence.length * config.interval;
       const duration = warmup + preview + (4000 + config.length * 1000);
       s.arena = {...config,warmup,preview,duration,sequence,entries:{}};
-      phase(s,'arena',duration / 500,now);
+      phase(s,'arena',duration / 1000,now);
       return;
     }
     const targets = [];
@@ -134,7 +137,7 @@ const Game = (() => {
       decoys.push(config.decoy ? next[1] : -1);
     }
     s.arena = {...config,targets,decoys,warmup,duration:warmup + slots * config.interval,shots:{}};
-    phase(s,'arena',s.arena.duration / 500,now);
+    phase(s,'arena',s.arena.duration / 1000,now);
   }
   function hitCount(s,id) {
     const arena = s.arena;
@@ -205,8 +208,20 @@ const Game = (() => {
   function pick(s, id, gift, now) {
     if (s.phase !== 'pick' || id !== s.order[s.pairs.length] || !available(s).some(p => p.gift === gift)) return false;
     s.pairs.push({id,gift});
-    phase(s, s.pairs.length === s.order.length ? 'reveal' : 'pick', s.pairs.length === s.order.length ? 10 : 25, now);
+    const allPicked = s.pairs.length === s.order.length;
+    phase(s,allPicked ? 'reveal' : 'pick',allPicked ? revealSeconds : pickSeconds,now);
     return true;
+  }
+  function shouldAdvance(s, now) {
+    if (!s.deadline) return false;
+    if (now >= s.deadline) return true;
+    switch (s.phase) {
+      case 'question': return s.players.every(p=>Object.hasOwn(s.answers,p.id));
+      case 'claim': return s.players.every(p=>Object.hasOwn(s.claims,p.id));
+      case 'confirm': return s.players.every(p=>!s.claims[p.id] || Object.hasOwn(s.confirmed,p.id));
+      case 'flip': return s.players.every(p=>Object.hasOwn(s.flips,p.id));
+      default: return false;
+    }
   }
   function advance(s, now) {
     switch(s.phase) {
@@ -215,37 +230,37 @@ const Game = (() => {
         break;
       case 'arena':
         scoreDuel(s);
-        phase(s,'answer',12,now);
+        phase(s,'answer',4,now);
         break;
       case 'question': {
         scoreQuestion(s,s.questions[s.round-duelCount]);
-        phase(s,'answer',22,now);
+        phase(s,'answer',5,now);
         break;
       }
       case 'answer':
         s.round++;
         s.answers = {};
-        if (s.round === duelCount + s.questions.length) phase(s,'claim',70,now);
+        if (s.round === duelCount + s.questions.length) phase(s,'claim',18,now);
         else startRound(s,now);
         break;
       case 'claim':
-        phase(s,'confirm',65,now);
+        phase(s,'confirm',15,now);
         break;
       case 'confirm':
         s.players.forEach(p => { if(s.confirmed[p.id]) p.score += 3; });
-        phase(s,'flip',48,now);
+        phase(s,'flip',12,now);
         break;
       case 'flip':
         s.players.forEach(p => { p.score += s.flips[p.id] ?? p.cards[1]; });
         s.order = shuffle(s.players).sort((a,b) => b.score-a.score).map(p => p.id);
-        phase(s,'pick',25,now);
+        phase(s,'pick',pickSeconds,now);
         break;
       case 'pick':
         pick(s,s.order[s.pairs.length],available(s)[0].gift,now);
         break;
       case 'reveal':
         s.shown++;
-        phase(s,s.shown === s.pairs.length ? 'done' : 'reveal',s.shown === s.pairs.length ? 0 : 10,now);
+        phase(s,s.shown === s.pairs.length ? 'done' : 'reveal',s.shown === s.pairs.length ? 0 : revealSeconds,now);
         break;
     }
   }
@@ -318,5 +333,5 @@ const Game = (() => {
       results:s.pairs.slice(0,s.shown).map(({id,gift})=>({gift,giver:s.players.find(player=>player.gift===gift).name,receiver:name(id)})),
     };
   }
-  return {create,add,start,advance,act,view,available};
+  return {create,add,start,advance,shouldAdvance,act,view,available};
 })();

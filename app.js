@@ -3,7 +3,7 @@ const screen = document.querySelector('#screen');
 const notice = document.querySelector('#notice');
 const roomLabel = document.querySelector('#room-label');
 const roomPattern = /^[A-Z2-9]{6}$/;
-const peerId = code => 'gift-party-tw-v9-' + code.toLowerCase();
+const peerId = code => 'gift-party-tw-v10-' + code.toLowerCase();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => alphabet[byte % alphabet.length]).join('');
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
@@ -212,7 +212,7 @@ function next() {
 }
 setInterval(() => {
   updateTimer();
-  if (state?.deadline && Date.now() >= state.deadline) next();
+  if (state && Game.shouldAdvance(state,Date.now())) next();
   if (me?.phase !== 'arena') return;
   updateArena();
   if (!demo) return;
