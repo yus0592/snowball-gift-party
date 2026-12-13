@@ -3,7 +3,7 @@ const screen = document.querySelector('#screen');
 const notice = document.querySelector('#notice');
 const roomLabel = document.querySelector('#room-label');
 const roomPattern = /^[A-Z2-9]{6}$/;
-const peerId = code => 'gift-party-tw-v11-' + code.toLowerCase();
+const peerId = code => 'gift-party-tw-v12-' + code.toLowerCase();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => alphabet[byte % alphabet.length]).join('');
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
@@ -28,7 +28,7 @@ function landing() {
   roomLabel.textContent = '';
   screen.innerHTML = `<div class="hero"><div class="hero-copy">
     <h1>聖誕禮物<br>大亂鬥</h1>
-    <p>丟雪球、記雪花、組隊答時事。最後跟著聖誕老人挑禮物！</p>
+    <p>丟雪球、記雪花、組隊猜歌答時事。最後跟著聖誕老人挑禮物！</p>
     <form id="entry" novalidate>
       <label for="nickname">你的暱稱</label><input id="nickname" name="name" required maxlength="16" autocomplete="nickname" placeholder="例如 小安">
       <label for="hint">匿名禮物提示</label><input id="hint" name="hint" required maxlength="56" placeholder="例如 冬天的早晨，你會感謝我">
@@ -72,7 +72,7 @@ function render(view) {
       heading = '收下你的秘密任務';
       body = `<p>前兩輪照常答題，也可以找機會完成任務。第三輪再請對方確認。</p>
         <div class="panel"><strong>${escape(view.me.target)}</strong> 是你的目標。<br>${escape(view.me.task)}。</div>
-        <p>先玩三場雪球打靶、三關雪花記憶，再玩 10 題隨機台灣時事題，混合個人快答和小組 PK。打靶和記憶每場勝者拿 3 分，雙方有得分的平手各拿 1 分，單挑達標拿 2 分。</p>`;
+        <p>先玩三場雪球打靶、三關雪花記憶，再玩 10 題隨機問答，包含台灣時事、教育新聞和猜歌，混合個人快答和小組 PK。打靶和記憶每場勝者拿 3 分，雙方有得分的平手各拿 1 分，單挑達標拿 2 分。</p>`;
       break;
     case 'arena':
       heading = view.duel.rule;
