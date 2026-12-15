@@ -99,8 +99,8 @@ const Game = (() => {
     return copy;
   }
   const giftNumber = number => String(number).padStart(2, '0');
-  function create() {
-    return { phase:'lobby', players:[], round:0, answers:{}, claims:{}, confirmed:{}, flips:{}, order:[], pairs:[], shown:0, deadline:0 };
+  function create(giftMode) {
+    return { giftMode:giftMode === 'draw' ? 'draw' : 'keyword', phase:'lobby', players:[], round:0, answers:{}, claims:{}, confirmed:{}, flips:{}, order:[], pairs:[], shown:0, deadline:0 };
   }
   function add(s, id, name, hint) {
     if (s.phase !== 'lobby' || s.players.length >= 16 || s.players.some(p => p.id === id || p.name === name)) return false;
@@ -228,7 +228,13 @@ const Game = (() => {
     });
   }
   function pick(s, id, gift, now) {
-    if (s.phase !== 'pick' || id !== s.order[s.pairs.length] || !available(s).some(p => p.gift === gift)) return false;
+    if (s.phase !== 'pick' || id !== s.order[s.pairs.length]) return false;
+    const eligible = available(s);
+    if (gift === null) {
+      const index = s.giftMode === 'draw' ? Math.floor(Math.random() * eligible.length) : 0;
+      gift = eligible[index]?.gift;
+    }
+    if (!eligible.some(p=>p.gift===gift)) return false;
     s.pairs.push({id,gift});
     const allPicked = s.pairs.length === s.order.length;
     phase(s,allPicked ? 'reveal' : 'pick',allPicked ? revealSeconds : pickSeconds,now);
@@ -278,7 +284,7 @@ const Game = (() => {
         phase(s,'pick',pickSeconds,now);
         break;
       case 'pick':
-        pick(s,s.order[s.pairs.length],available(s)[0].gift,now);
+        pick(s,s.order[s.pairs.length],null,now);
         break;
       case 'reveal':
         s.shown++;
@@ -316,7 +322,9 @@ const Game = (() => {
       s.confirmed[claimant.id] = value;
     } else if(action === 'flip' && s.phase === 'flip' && !Object.hasOwn(s.flips,id) && [0,1,2].includes(value)) {
       s.flips[id] = p.cards[value];
-    } else if(action === 'pick') {
+    } else if(action === 'draw' && s.giftMode === 'draw') {
+      return pick(s,id,null,now);
+    } else if(action === 'pick' && s.giftMode !== 'draw' && typeof value === 'string') {
       return pick(s,id,value,now);
     } else return false;
     return true;
@@ -330,7 +338,7 @@ const Game = (() => {
     const duel = duelRounds[s.round];
     const opponent = s.matchups?.[s.round]?.find(pair => pair.includes(id))?.find(key => key !== id);
     return {
-      phase:s.phase, round:s.round, remaining:Math.max(0,s.deadline-Date.now()),
+      phase:s.phase, giftMode:s.giftMode, round:s.round, remaining:Math.max(0,s.deadline-Date.now()),
       players:s.players.map(({name,score}) => ({name,score})),
       me:{name:p.name,gift:p.gift,score:p.score,hint:p.hint,task:p.task,target:name(p.target)},
       question:question && {type:question.type, text:question.text, options:question.options, number:question.number,total:question.total},
@@ -348,7 +356,7 @@ const Game = (() => {
       claimed:Object.hasOwn(s.claims,id), flip:s.flips[id] ?? null,
       verify:s.phase === 'confirm' && s.claims[match?.id] ? {name:match.name,task:match.task,answered:Object.hasOwn(s.confirmed,match.id)} : null,
       current:name(current), myTurn:current===id,
-      gifts:s.phase === 'pick' ? available(s).map(({gift,hint}) => ({gift,hint})) : [],
+      gifts:s.phase === 'pick' && s.giftMode !== 'draw' ? available(s).map(({gift,hint}) => ({gift,hint})) : [],
       order:s.order.map(name), left:s.order.length-s.pairs.length,
       receiving:s.pairs.find(pair=>pair.id===id)?.gift,
       next:s.phase === 'reveal' ? {gift:s.pairs[s.shown].gift, receiver:name(s.pairs[s.shown].id)} : null,

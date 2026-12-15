@@ -3,7 +3,7 @@ const screen = document.querySelector('#screen');
 const notice = document.querySelector('#notice');
 const roomLabel = document.querySelector('#room-label');
 const roomPattern = /^[A-Z2-9]{6}$/;
-const peerId = code => 'gift-party-tw-v12-' + code.toLowerCase();
+const peerId = code => 'gift-party-tw-v13-' + code.toLowerCase();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => alphabet[byte % alphabet.length]).join('');
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
@@ -32,6 +32,8 @@ function landing() {
     <form id="entry" novalidate>
       <label for="nickname">你的暱稱</label><input id="nickname" name="name" required maxlength="16" autocomplete="nickname" placeholder="例如 小安">
       <label for="hint">匿名禮物提示</label><input id="hint" name="hint" required maxlength="56" placeholder="例如 冬天的早晨，你會感謝我">
+      <label for="gift-mode">開房選禮模式</label>
+      <select id="gift-mode"><option value="keyword">挑關鍵字</option><option value="draw">抽號碼</option></select>
       <div class="row">
         ${btn('建立房間','create','','primary')} ${btn('試玩流程','demo','','ghost')}
       </div>
@@ -46,9 +48,28 @@ function resultsTable(results) {
   return `<table><thead><tr><th>禮物編號</th><th>送禮人</th><th>收禮人</th></tr></thead><tbody>${results.map(r =>
     `<tr><td>${escape(r.gift)}</td><td>${escape(r.giver)}</td><td>${escape(r.receiver)}</td></tr>`).join('')}</tbody></table>`;
 }
+const machineBalls = [
+  [20,69],[34,80],[48,83],[62,80],[77,72],[26,52],[41,65],[56,66],
+  [70,58],[47,49],[62,47],[36,40],
+];
+let drawRevealAt = 0;
+function drawMachine(number) {
+  const elapsed = performance.now() - drawRevealAt;
+  const revealing = Boolean(number) && elapsed < 1100;
+  return `<div class="draw-machine${revealing ? ' draw-revealing' : ''}" style="--elapsed:${Math.max(0,Math.round(elapsed))}ms">
+    <div class="draw-hardware" aria-hidden="true">
+      <div class="draw-base"></div><div class="draw-stand"></div>
+      <div class="draw-drum"><div class="draw-balls">${machineBalls.map(([x,y],i)=>
+        `<span style="--x:${x}%;--y:${y}%;--index:${i}">${String(i+1).padStart(2,'0')}</span>`).join('')}</div></div>
+      <div class="draw-chute"></div><div class="draw-tray"></div>
+    </div>
+    ${number ? `<div class="draw-result" role="status" aria-label="你抽到 ${escape(number)} 號">${escape(number)}</div>` : ''}
+  </div>`;
+}
 function render(view) {
   const newStep = !me || me.phase !== view.phase || me.round !== view.round || me.left !== view.left || me.results.length !== view.results.length;
   if (newStep) maxTime = Math.max(view.remaining, 1);
+  if (view.giftMode === 'draw' && view.receiving && me && !me.receiving) drawRevealAt = performance.now();
   me = view;
   const nextEnd = performance.now() + view.remaining;
   endAt = !newStep && view.phase === 'arena' ? Math.min(endAt,nextEnd) : nextEnd;
@@ -59,11 +80,13 @@ function render(view) {
   }
   roomLabel.textContent = demo ? '試玩房' : '房間 ' + room;
   const player = escape(view.me.name);
+  const drawMode = view.giftMode === 'draw';
   let heading, body;
   switch(view.phase) {
     case 'lobby':
       heading = '請朋友進房';
       body = `<p>把 <strong class="gold">${view.me.gift} 號</strong>貼到你帶來的禮物上。你的提示是「${escape(view.me.hint)}」。</p>
+        <p>選禮模式 <strong>${drawMode ? '抽號碼' : '挑關鍵字'}</strong></p>
         ${demo ? '' : `<div class="row"><div id="qr"></div><div><p>房間代碼 <strong class="gold">${room}</strong></p>${btn('複製邀請連結','invite')}</div></div>`}
         <div class="panel"><strong>已登記 ${view.players.length} 人</strong><ul>${view.players.map(p=>`<li>${escape(p.name)}</li>`).join('')}</ul></div>
         ${state ? (view.players.length >= 2 ? btn('全員到齊，開始遊戲','start','','primary') : '<p>等至少一位朋友加入後即可開始。</p>') : '<p>等開房的人確認全員到齊。</p>'}`;
@@ -117,15 +140,25 @@ function render(view) {
         `<p>你翻到了 <strong>＋${view.flip} 分</strong>！</p>` : `<div class="options">${['左邊','中間','右邊'].map((label,i)=>btn(label,'flip',i)).join('')}</div>`}`;
       break;
     case 'pick':
-      heading = view.myTurn ? '輪到你挑禮物' : '輪到 ' + view.current + ' 挑禮物';
-      body = `<p>選禮順序 ${view.order.map(escape).join(' → ')}</p>${view.myTurn ?
-        '<p>點選後就會鎖定。逾時會由聖誕老人代選。</p><div class="options">' +
-        view.gifts.map(g=>btn(g.gift+' 號 ・ '+g.hint,'pick',g.gift)).join('') + '</div>' :
-        (view.receiving ? '<p>你選了 '+escape(view.receiving)+' 號，等大家選完再一起拆。</p>' : '<p>請準備好，等等就輪到你。</p>')}`;
+      heading = (view.myTurn ? '輪到你' : '輪到 ' + view.current + ' ') + (drawMode ? '抽號碼' : '挑禮物');
+      body = `<p>選禮順序 ${view.order.map(escape).join(' → ')}</p>`;
+      if (view.myTurn && drawMode) {
+        body += drawMachine() + '<p>隨機抽一個可分配的禮物號碼。逾時由聖誕老人代抽。</p>' + btn('抽一個號碼','draw','','primary');
+      } else if (view.myTurn) {
+        body += '<p>點選後就會鎖定。逾時會由聖誕老人代選。</p><div class="options">' +
+          view.gifts.map(g=>btn(g.gift+' 號 ・ '+g.hint,'pick',g.gift)).join('') + '</div>';
+      } else if (view.receiving) {
+        if (drawMode) body += drawMachine(view.receiving);
+        body += drawMode ? '<p>等大家抽完，再一起拆禮物。</p>' :
+          '<p>你拿到 '+escape(view.receiving)+' 號，等大家分配完再一起拆。</p>';
+      } else {
+        body += '<p>請準備好，等等就輪到你。</p>';
+      }
       break;
     case 'reveal':
       heading = '請 ' + view.next.receiver + ' 拿起 ' + view.next.gift + ' 號禮物';
-      body = `<p>可以開始拆禮物了！倒數結束後會公布這份禮物的送禮人。</p>${view.results.length ? resultsTable(view.results) : ''}`;
+      body = `<p>可以開始拆禮物了！倒數結束後會公布這份禮物的送禮人。</p>${drawMode ? (view.results.length ?
+        `<p>你抽到 <strong>${escape(view.receiving)} 號</strong>。</p>` : drawMachine(view.receiving)) : ''}${view.results.length ? resultsTable(view.results) : ''}`;
       break;
     case 'done':
       heading = '聖誕快樂！';
@@ -277,7 +310,7 @@ function profile() {
   if(!name || !hint) { status('請填入暱稱與禮物提示。'); return null; }
   return {name,hint};
 }
-function openGame(person, mode, code) {
+function openGame(person, mode, code, giftMode) {
   if(opening || me) return;
   demo = mode === 'demo';
   if(!demo && typeof Peer !== 'function') { status('多人連線元件載入失敗。請檢查網路並重新整理。'); return; }
@@ -286,7 +319,7 @@ function openGame(person, mode, code) {
   const saved = mode === 'join' ? sessionStorage.getItem(mySession(room)) : null;
   identity = saved || crypto.randomUUID();
   if(demo) {
-    state = Game.create();
+    state = Game.create(giftMode);
     Game.add(state,identity,person.name,person.hint);
     [['試玩小鹿','紅色但不能吃'],['試玩雪人','打開後會發光']].forEach(([name,hint], i)=>Game.add(state,'demo'+i,name,hint));
     status('');
@@ -314,7 +347,7 @@ function openGame(person, mode, code) {
       ready = true;
       opening = false;
       clearTimeout(timeout);
-      state = Game.create();
+      state = Game.create(giftMode);
       Game.add(state,identity,person.name,person.hint);
       status('');
       refresh();
@@ -385,7 +418,7 @@ screen.addEventListener('click',async event=>{
   const {action,value} = button.dataset;
   if(action === 'create' || action === 'demo') {
     const person = action === 'demo' ? {name:'試玩者',hint:'適合今晚拆開'} : profile();
-    if(person) openGame(person,action);
+    if(person) openGame(person,action,undefined,document.querySelector('#gift-mode').value);
     return;
   }
   if(action === 'invite') {
@@ -423,6 +456,7 @@ screen.addEventListener('click',async event=>{
     return;
   }
   const answer = ['answer','flip'].includes(action) ? Number(value) : action === 'pick' ? value : value === 'yes';
+  if (action === 'draw') screen.querySelector('.draw-machine')?.classList.add('draw-pending');
   if(state) {
     if(Game.act(state,identity,action,answer,Date.now())) refresh();
   } else if (connection?.open) {

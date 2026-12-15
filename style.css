@@ -16,14 +16,14 @@ p{margin:.65rem 0 1rem}
 .flow{padding:clamp(19px,5vw,60px);max-width:910px;margin:auto}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:22px 0}
-button,input{font:inherit;border-radius:14px}
+button,input,select{font:inherit;border-radius:14px}
 button{cursor:pointer;border:1px solid var(--line);background:#e0f0e5;color:var(--deep);padding:11px 16px;font-weight:750;min-height:46px}
 button:hover:not(:disabled){filter:brightness(1.1)}
 button.primary{background:var(--red);color:#fff6e3;border-color:#962a3b}
 button.ghost{background:transparent;color:var(--deep)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-input{display:block;width:100%;max-width:480px;margin:5px 0 13px;border:1px solid var(--line);padding:10px 12px;background:#fffefa;color:var(--deep)}
+input,select{display:block;width:100%;max-width:480px;margin:5px 0 13px;border:1px solid var(--line);padding:10px 12px;background:#fffefa;color:var(--deep)}
 .hero form{margin-top:22px}
 .join{margin-top:17px}
 .join input{margin-bottom:0;width:160px;text-transform:uppercase}
@@ -47,3 +47,22 @@ table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed;ove
 th,td{border-bottom:1px solid var(--line);padding:9px 6px}
 ul,ol{padding-inline-start:1.4em}
 @media(max-width:680px){.hero{grid-template-columns:1fr}.hero img{height:265px;object-position:center 29%}.hero-copy{padding:24px}.options{grid-template-columns:1fr}}
+.draw-machine{position:relative;width:min(100%,340px);aspect-ratio:340/302;margin:12px auto 18px;isolation:isolate}
+.draw-hardware{position:absolute;inset:0}
+.draw-base,.draw-stand,.draw-drum,.draw-chute,.draw-tray{position:absolute}
+.draw-base{left:8%;right:8%;bottom:3%;height:15%;border-radius:40% 40% 25% 25% / 42% 42% 24% 24%;background:linear-gradient(165deg,#ffe5a0,#e9b75c 70%,#895b2f);box-shadow:0 7px 15px #6d481e35,inset 0 -6px #a5722c65}
+.draw-stand{left:43%;bottom:15%;width:23%;height:56%;transform:skewX(-9deg);border-radius:22px;background:linear-gradient(100deg,#c99037,#f3c975 42%,#a26931)}
+.draw-drum{inset:0 11% 21%;clip-path:polygon(19% 1%,81% 1%,100% 25%,100% 74%,78% 100%,22% 100%,0 74%,0 25%);background:#6ba39a;filter:drop-shadow(0 3px 5px #47756933)}
+.draw-balls{position:absolute;inset:3px;overflow:hidden;clip-path:inherit;background:linear-gradient(120deg,#fff9 15%,#e5f8f2e8 44%,#aedbd0da 100%)}
+.draw-balls::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(119deg,transparent 28%,#fff8 29%,#fff3 39%,transparent 40%);border-bottom:6px solid #245b523b}
+.draw-balls span,.draw-result{display:grid;place-items:center;border-radius:50%;color:#533216;font-weight:900;background:radial-gradient(circle at 30% 23%,#fff8d3,#ffcc72 51%,#e98d46 85%);box-shadow:inset -2px -4px 6px #ac5c2c40,0 3px 7px #75471b40}
+.draw-balls span{position:absolute;left:var(--x);top:var(--y);width:17%;aspect-ratio:1;transform:translate(-50%,-50%);font-size:clamp(.66rem,3vw,.93rem)}
+.draw-chute{bottom:16%;left:39%;width:23%;height:15%;transform:skewX(-22deg);border:2px solid #91b6aa;background:#e3f8e9b8;border-radius:5px 5px 12px 12px}
+.draw-tray{bottom:7%;left:35%;width:30%;height:12%;border:2px solid #97642c;background:linear-gradient(#ab753e,#edbe74);border-radius:10px 10px 35% 35%}
+.draw-result{position:absolute;left:42%;bottom:10%;width:16%;aspect-ratio:1;font-size:clamp(1rem,5vw,1.5rem);border:2px solid #fff1c7}
+.draw-pending .draw-balls span,.draw-revealing .draw-balls span{animation:draw-tumble 480ms ease-in-out infinite;animation-delay:calc(-53ms * var(--index) - var(--elapsed))}
+.draw-revealing .draw-balls span{animation-iteration-count:3}
+.draw-revealing .draw-result{animation:draw-drop 1100ms ease-out both;animation-delay:calc(-1 * var(--elapsed))}
+@keyframes draw-tumble{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-55%,-135%) rotate(95deg)}}
+@keyframes draw-drop{0%,45%{opacity:0;transform:translate(30%,-210%) scale(.7)}52%{opacity:1}74%{transform:translate(0,0) scale(1)}87%{transform:translateY(-23%)}100%{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.draw-machine *, .draw-machine *::after{animation:none!important}}
