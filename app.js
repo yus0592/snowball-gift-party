@@ -281,6 +281,10 @@ function handleIncoming(link) {
   let joined = '';
   link.on('data',message=>{
     if (!message || typeof message !== 'object') return;
+    if (joined && links.get(joined) === link && message.type === 'ping') {
+      link.send({type:'pong'});
+      return;
+    }
     if (!joined && message.type === 'join') {
       const id = clean(message.id,60);
       const name = clean(message.name,16);
@@ -310,8 +314,8 @@ function profile() {
   if(!name || !hint) { status('請填入暱稱與禮物提示。'); return null; }
   return {name,hint};
 }
-function openGame(person, mode, code, giftMode) {
-  if(opening || me) return;
+function openGame(person, mode, code, giftMode, reconnect = 0) {
+  if(opening || (me && !reconnect)) return;
   demo = mode === 'demo';
   const RoomPeer = window.LanPeer ?? window.Peer;
   if(!demo && typeof RoomPeer !== 'function') { status('多人連線元件載入失敗。請檢查網路並重新整理。'); return; }
@@ -328,7 +332,7 @@ function openGame(person, mode, code, giftMode) {
     return;
   }
   opening = true;
-  status('正在連線…');
+  status(reconnect ? `連線中斷，正在重連（${reconnect}／3）…` : '正在連線…');
   let ready = false;
   let failed = false;
   function fail(message) {
@@ -337,10 +341,21 @@ function openGame(person, mode, code, giftMode) {
     clearTimeout(timeout);
     opening = false;
     peer?.destroy();
+    if(reconnect && reconnect < 3) {
+      setTimeout(()=>openGame(person,mode,code,giftMode,reconnect+1),1000);
+      return;
+    }
+    if(reconnect) {
+      me = undefined;
+      history.replaceState(null,'',invite());
+      landing();
+      status('自動重連未成功。若房間仍在，請在這個分頁按「加入房間」。');
+      return;
+    }
     status(message);
   }
   let timeoutMessage = '配對服務連線逾時。這台裝置尚未連上房間伺服器。';
-  const timeout = setTimeout(()=>fail(timeoutMessage),25000);
+  const timeout = setTimeout(()=>fail(timeoutMessage),reconnect ? 6500 : 25000);
   peer = isHost ? new RoomPeer(peerId(room)) : new RoomPeer();
   if(isHost) peer.on('connection',handleIncoming);
   peer.on('open',()=>{
@@ -356,18 +371,33 @@ function openGame(person, mode, code, giftMode) {
       return;
     }
     timeoutMessage = '裝置連線逾時。已連上配對服務，但無法和開房裝置建立連線。';
-    status('已連上配對服務，正在連接開房裝置…');
+    if(!reconnect) status('已連上配對服務，正在連接開房裝置…');
     connection = peer.connect(peerId(room),{reliable:true});
+    let lastRoomResponse = 0;
+    let monitor;
     connection.on('open',()=>{
       if(failed) return;
       timeoutMessage = '房間登記逾時。裝置已連線，但房主尚未回傳房間資料。';
-      status('已連上開房裝置，正在登記…');
+      if(!reconnect) status('已連上開房裝置，正在登記…');
       connection.send({type:'join',id:identity,...person});
     });
     connection.on('data',message=>{
       if(failed) return;
+      if(message.type==='pong' && ready) {
+        lastRoomResponse = Date.now();
+        return;
+      }
       if(message.type==='reject') { fail(message.message); return; }
       if(message.type!=='view' && message.type!=='retry') return;
+      lastRoomResponse = Date.now();
+      if(!ready) {
+        monitor = setInterval(()=>{
+          if(me?.phase === 'done') { clearInterval(monitor); return; }
+          if(Date.now() - lastRoomResponse >= 15000) { lost(); return; }
+          if(connection?.open) connection.send({type:'ping'});
+        },4000);
+      }
+      if(reconnect && !ready) me = undefined;
       ready = true;
       opening = false;
       clearTimeout(timeout);
@@ -381,18 +411,21 @@ function openGame(person, mode, code, giftMode) {
       if(recovering) return;
       recovering = true;
       if(!ready) { fail('房間連線中斷，請重新加入。'); return; }
+      clearInterval(monitor);
       clearTimeout(pendingAction);
-      me = undefined;
+      failed = true;
+      connection = undefined;
       peer.destroy();
-      history.replaceState(null,'',invite());
-      landing();
-      status('連線中斷。使用同一個分頁重新加入，可繼續原本的進度。');
+      screen.querySelectorAll('button[data-action]').forEach(control=>{control.disabled = true;});
+      status('連線中斷，正在重連…');
+      setTimeout(()=>openGame(person,mode,code,giftMode,1),650);
     };
     connection.on('close',lost);
     connection.on('error',lost);
   });
   peer.on('error',error=>{
     if(!ready) fail(error.type === 'peer-unavailable' ? '找不到房間，請確認房間代碼和開房裝置。' : '無法建立連線，請確認網路後重試。');
+    else if(isHost && window.LanPeer) status('房主已和房間伺服器斷線。請重新整理並開新房。');
   });
   peer.on('disconnected',()=>{
     if(ready && !peer.destroyed) {
