@@ -338,7 +338,8 @@ function openGame(person, mode, code, giftMode) {
     peer?.destroy();
     status(message);
   }
-  const timeout = setTimeout(()=>fail('連線逾時。請確認房間仍開著，再試一次。'),15000);
+  let timeoutMessage = '配對服務連線逾時。這台裝置尚未連上 PeerJS。';
+  const timeout = setTimeout(()=>fail(timeoutMessage),25000);
   peer = isHost ? new Peer(peerId(room)) : new Peer();
   if(isHost) peer.on('connection',handleIncoming);
   peer.on('open',()=>{
@@ -353,9 +354,17 @@ function openGame(person, mode, code, giftMode) {
       refresh();
       return;
     }
+    timeoutMessage = '裝置連線逾時。已連上配對服務，但無法和開房裝置建立連線。';
+    status('已連上配對服務，正在連接開房裝置…');
     connection = peer.connect(peerId(room),{reliable:true});
-    connection.on('open',()=>connection.send({type:'join',id:identity,...person}));
+    connection.on('open',()=>{
+      if(failed) return;
+      timeoutMessage = '房間登記逾時。裝置已連線，但房主尚未回傳房間資料。';
+      status('已連上開房裝置，正在登記…');
+      connection.send({type:'join',id:identity,...person});
+    });
     connection.on('data',message=>{
+      if(failed) return;
       if(message.type==='reject') { fail(message.message); return; }
       if(message.type!=='view' && message.type!=='retry') return;
       ready = true;
