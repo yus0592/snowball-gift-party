@@ -285,7 +285,7 @@ function handleIncoming(link) {
       const id = clean(message.id,60);
       const name = clean(message.name,16);
       const hint = clean(message.hint,56);
-      if (!/^[a-f0-9-]{36}$/.test(id) || id === identity) return;
+      if (!/^(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(id) || id === identity) return;
       if (!state.players.some(p=>p.id===id) && (!name || !hint || !Game.add(state,id,name,hint))) {
         link.send({type:'reject',message:state.phase === 'lobby' ? '暱稱重複或房間已滿，請確認後重試。' : '遊戲已開始，此房間目前只接受原玩家重連。'});
         return;
@@ -313,11 +313,12 @@ function profile() {
 function openGame(person, mode, code, giftMode) {
   if(opening || me) return;
   demo = mode === 'demo';
-  if(!demo && typeof Peer !== 'function') { status('多人連線元件載入失敗。請檢查網路並重新整理。'); return; }
+  const RoomPeer = window.LanPeer ?? window.Peer;
+  if(!demo && typeof RoomPeer !== 'function') { status('多人連線元件載入失敗。請檢查網路並重新整理。'); return; }
   const isHost = mode === 'create';
   room = isHost ? randomCode() : code;
   const saved = mode === 'join' ? sessionStorage.getItem(mySession(room)) : null;
-  identity = saved || crypto.randomUUID();
+  identity = saved || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte=>byte.toString(16).padStart(2,'0')).join('');
   if(demo) {
     state = Game.create(giftMode);
     Game.add(state,identity,person.name,person.hint);
@@ -338,9 +339,9 @@ function openGame(person, mode, code, giftMode) {
     peer?.destroy();
     status(message);
   }
-  let timeoutMessage = '配對服務連線逾時。這台裝置尚未連上 PeerJS。';
+  let timeoutMessage = '配對服務連線逾時。這台裝置尚未連上房間伺服器。';
   const timeout = setTimeout(()=>fail(timeoutMessage),25000);
-  peer = isHost ? new Peer(peerId(room)) : new Peer();
+  peer = isHost ? new RoomPeer(peerId(room)) : new RoomPeer();
   if(isHost) peer.on('connection',handleIncoming);
   peer.on('open',()=>{
     if(failed) return;
